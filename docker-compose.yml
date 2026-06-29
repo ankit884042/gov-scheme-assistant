@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  # Ollama LLM service (optional)
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+    command: serve
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Qdrant Vector Database (optional)
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      - QDRANT_API_KEY=${QDRANT_API_KEY:-admin}
+
+  # Government Scheme Assistant Application
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ../raw_pdfs:/app/raw_pdfs:ro
+    environment:
+      - EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+      - LLM_MODEL=mistral:7b-instruct
+      - VECTOR_DB_BACKEND=faiss
+      - OLLAMA_HOST=http://ollama:11434
+      - STREAMLIT_SERVER_HEADLESS=true
+    depends_on:
+      ollama:
+        condition: service_healthy
+    command: streamlit run src/ui/app.py --server.port=8501 --server.address=0.0.0.0
+
+volumes:
+  ollama_data:
+  qdrant_data:

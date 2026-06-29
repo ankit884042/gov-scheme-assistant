@@ -1,0 +1,345 @@
+# Government Scheme Assistant 2.0 - Configuration
+# Production-Grade RAG System Configuration
+
+project:
+  name: "Government Scheme Assistant 2.0"
+  version: "2.0.0"
+  description: "Production-grade RAG system for Indian government schemes"
+  author: "AI/ML Research Team"
+
+# ============================================================================
+# EMBEDDINGS CONFIGURATION
+# ============================================================================
+embeddings:
+  # Primary embedding model
+  primary_model: "BAAI/bge-small-en-v1.5"
+  
+  # Available embedding models for comparison
+  available_models:
+    - name: "all-MiniLM-L6-v2"
+      provider: "huggingface"
+      dimension: 384
+      latency_ms: 5
+      
+    - name: "BAAI/bge-small-en-v1.5"
+      provider: "huggingface"
+      dimension: 384
+      latency_ms: 6
+      
+    - name: "BAAI/bge-large-en-v1.5"
+      provider: "huggingface"
+      dimension: 1024
+      latency_ms: 15
+      
+    - name: "intfloat/e5-small-v2"
+      provider: "huggingface"
+      dimension: 384
+      latency_ms: 7
+  
+  # Embedding parameters
+  batch_size: 32
+  max_sequence_length: 512
+  normalize_embeddings: true
+  device: "cuda"  # or "cpu"
+  
+# ============================================================================
+# VECTOR DATABASE CONFIGURATION
+# ============================================================================
+vector_db:
+  # Primary vector DB backend
+  backend: "faiss"  # Options: faiss, chroma, qdrant
+  
+  # Database-specific configurations
+  faiss:
+    index_type: "IVF_FLAT"  # Options: IVF_FLAT, IVF_PQ, HNSW
+    nlist: 100  # Number of centroids
+    nprobe: 10  # Number of probes during search
+    metric: "L2"  # L2 or IP (inner product)
+    persist_path: "./data/faiss_index"
+    
+  chroma:
+    persist_directory: "./data/chroma_db"
+    collection_name: "gov_schemes"
+    metric: "cosine"
+    
+  qdrant:
+    host: "localhost"
+    port: 6333
+    collection_name: "gov_schemes"
+    vector_size: 384
+    similarity: "Cosine"
+
+# ============================================================================
+# PDF PROCESSING CONFIGURATION
+# ============================================================================
+pdf_processing:
+  # OCR settings
+  enable_ocr: true
+  ocr_engine: "pytesseract"  # Options: pytesseract, easyocr, paddleocr
+  
+  # PDF extraction
+  extraction_method: "pymupdf"  # Options: pymupdf, pdfplumber, pypdf
+  fallback_to_ocr: true
+  
+  # Text preprocessing
+  remove_special_chars: false
+  remove_extra_whitespace: true
+  convert_to_lowercase: false  # Keep case for proper nouns
+  remove_urls: true
+  remove_emails: true
+  
+  # Language detection
+  detect_language: true
+  supported_languages: ["en", "hi"]  # Extensible for multilingual support
+
+# ============================================================================
+# CHUNKING CONFIGURATION
+# ============================================================================
+chunking:
+  strategy: "semantic"  # Options: fixed, sliding, semantic, document-aware
+  
+  # Fixed/Sliding window
+  chunk_size: 512
+  chunk_overlap: 128
+  
+  # Semantic chunking
+  similarity_threshold: 0.5
+  use_sentences: true
+  
+  # Metadata preservation
+  preserve_metadata: true
+  include_category: true
+  include_scheme_name: true
+  include_page_number: true
+  include_source_document: true
+  
+  # Context preservation
+  min_chunk_length: 50
+  max_chunk_length: 2048
+
+# ============================================================================
+# RETRIEVAL CONFIGURATION
+# ============================================================================
+retrieval:
+  # Hybrid search
+  use_hybrid_search: true
+  
+  # Dense retrieval
+  dense_weight: 0.7
+  dense_top_k: 50  # Get more candidates
+  
+  # Sparse retrieval (BM25)
+  sparse_weight: 0.3
+  sparse_top_k: 50
+  enable_bm25: true
+  
+  # Re-ranking
+  enable_reranking: true
+  reranker_model: "cross-encoder/ms-marco-MiniLM-L-12-v2"
+  reranker_batch_size: 32
+  
+  # Final ranking
+  top_k: 5  # Number of documents to return
+  score_threshold: 0.3
+  
+  # Metadata filtering
+  enable_metadata_filter: true
+  filter_by_category: true
+  filter_by_date: false
+  
+  # Query processing
+  expand_query: true
+  expand_query_type: "pseudo_relevance_feedback"  # Options: synonym, paraphrase, prf
+
+# ============================================================================
+# LLM CONFIGURATION
+# ============================================================================
+llm:
+  # Primary LLM
+  primary_model: "mistral-7b-instruct"
+  
+  # Available LLM models
+  available_models:
+    local:
+      - name: "mistral-7b-instruct"
+        provider: "ollama"
+        device: "cuda"
+        context_length: 8192
+        
+      - name: "llama2-7b-chat"
+        provider: "ollama"
+        device: "cuda"
+        context_length: 4096
+        
+      - name: "gemma-7b-it"
+        provider: "ollama"
+        device: "cuda"
+        context_length: 8192
+    
+    api:
+      - name: "gpt-4-turbo"
+        provider: "openai"
+        api_key_env: "OPENAI_API_KEY"
+        context_length: 128000
+        
+      - name: "gpt-3.5-turbo"
+        provider: "openai"
+        api_key_env: "OPENAI_API_KEY"
+        context_length: 16384
+  
+  # Generation parameters
+  temperature: 0.2  # Lower for factual answers
+  top_p: 0.9
+  top_k: 40
+  max_tokens: 1024
+  repetition_penalty: 1.1
+  
+  # Context settings
+  use_system_prompt: true
+  include_retrieved_context: true
+  context_instruction: "Use the provided documents to answer the question accurately. If you're unsure, say so."
+
+# ============================================================================
+# RAG PIPELINE CONFIGURATION
+# ============================================================================
+rag:
+  # Pipeline components
+  enable_context_compression: true
+  enable_result_caching: true
+  
+  # Context window management
+  max_context_tokens: 3000
+  reserve_tokens_for_answer: 500
+  
+  # Answer generation
+  include_confidence_score: true
+  include_source_citations: true
+  include_chunk_relevance: true
+  explain_retrieval: true
+  
+  # Hallucination detection
+  enable_hallucination_check: true
+  hallucination_threshold: 0.3
+  verify_facts: true
+
+# ============================================================================
+# ANALYTICS & MONITORING
+# ============================================================================
+analytics:
+  enable_logging: true
+  log_level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  
+  # Query logging
+  log_queries: true
+  log_retrievals: true
+  log_rankings: true
+  
+  # Performance metrics
+  track_latency: true
+  track_retrieval_quality: true
+  track_user_satisfaction: true
+  
+  # Storage
+  analytics_db: "sqlite:///./data/analytics.db"
+  
+  # Metrics collection
+  collect_retrieval_metrics: true
+  collect_generation_metrics: true
+  collect_user_feedback: true
+
+# ============================================================================
+# EVALUATION CONFIGURATION
+# ============================================================================
+evaluation:
+  # Evaluation metrics
+  enable_offline_evaluation: true
+  
+  # Metrics
+  compute_precision_at_k: true
+  compute_recall_at_k: true
+  compute_mrr: true
+  compute_ndcg: true
+  
+  # Retrieval evaluation
+  retrieval_eval_top_k: [1, 3, 5, 10]
+  
+  # Generation evaluation
+  evaluate_hallucination: true
+  evaluate_answer_relevance: true
+  evaluate_source_attribution: true
+  
+  # Dataset for evaluation
+  eval_dataset_path: "./data/eval_dataset.json"
+
+# ============================================================================
+# UI/UX CONFIGURATION
+# ============================================================================
+ui:
+  # Streamlit app settings
+  page_title: "Government Scheme Assistant 2.0"
+  page_icon: "📋"
+  layout: "wide"
+  theme: "dark"
+  
+  # Features
+  enable_chat_history: true
+  enable_filtering: true
+  enable_comparison: true
+  enable_pdf_export: true
+  enable_analytics_dashboard: true
+  
+  # Chat settings
+  max_chat_history: 50
+  default_chunk_display: 3
+  
+  # Filters available
+  categories:
+    - "Agriculture"
+    - "Business"
+    - "Education"
+    - "Employment"
+    - "Health"
+    - "Housing"
+    - "Senior Citizen"
+    - "Women Welfare"
+
+# ============================================================================
+# DEPLOYMENT CONFIGURATION
+# ============================================================================
+deployment:
+  # Environment
+  environment: "production"  # development, staging, production
+  
+  # Server
+  host: "0.0.0.0"
+  port: 8501
+  workers: 4
+  
+  # API keys
+  use_env_variables: true
+  required_api_keys:
+    - "OPENAI_API_KEY"
+    - "HUGGINGFACE_API_KEY"
+  
+  # Docker
+  docker:
+    image_name: "gov-scheme-assistant"
+    image_tag: "2.0.0"
+    base_image: "python:3.10-slim"
+  
+  # Cloud deployment
+  hugging_face_spaces: false
+  streamlit_cloud: false
+  aws_ec2: false
+
+# ============================================================================
+# PATHS CONFIGURATION
+# ============================================================================
+paths:
+  raw_pdfs: "../raw_pdfs"
+  processed_data: "./data/processed"
+  vector_db_path: "./data/vector_db"
+  models_path: "./models"
+  logs_path: "./logs"
+  configs_path: "./configs"
+  cache_path: "./data/cache"

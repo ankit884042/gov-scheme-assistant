@@ -1,0 +1,128 @@
+# .gitignore for Government Scheme Assistant 2.0
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.env
+.env.local
+
+# Data & Models
+data/*
+models/
+*.pth
+*.bin
+
+# Exception: ship the prebuilt FAISS index so the deployed app has a knowledge base.
+# (Parent dirs must be un-ignored step-by-step for the file negations to take effect.)
+!data/faiss_index/
+data/faiss_index/*
+!data/faiss_index/index.faiss
+!data/faiss_index/metadata.pkl
+
+# Logs
+logs/
+*.log
+
+# Cache
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Test
+.pytest_cache/
+.tox/
+coverage.xml
+*.cover
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Raw data (can add if needed)
+# raw_pdfs/
+
+# OS
+*.DS_Store
+Thumbs.db
+
+# Docker
+.dockerignore
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+
+# Local testing
+test_output/
+temp/
+tmp/
+
+# Editor
+*.sublime-project
+*.sublime-workspace
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Database
+*.db
+analytics.db
+
+# API Keys & Secrets
+*.pem
+*.key
+*.crt
+secrets.json
+
+# Unrelated assets (different project) - keep out of the deployment repo
+biru_photo/
+
+# Report generation leftovers
+_report_assets/
+_genreport.py
+_apptest.py
