@@ -180,6 +180,14 @@ def get_rag_pipeline():
                 st.session_state.rag_pipeline = pipeline
             except Exception as e:
                 st.error(f"Failed to initialize the assistant: {e}")
+                if "OPENROUTER_API_KEY" in str(e) or "API_KEY" in str(e):
+                    st.warning(
+                        "It looks like the API key is missing. On Streamlit Cloud, open "
+                        "**Manage app → Settings → Secrets** and add:\n\n"
+                        "```\nOPENROUTER_API_KEY = \"your-key\"\n"
+                        "LLM_MODEL = \"meta-llama/llama-3.3-70b-instruct\"\n"
+                        "ENABLE_RERANKING = \"false\"\n```"
+                    )
                 st.stop()
     return st.session_state.rag_pipeline
 
@@ -400,13 +408,22 @@ def main():
     inject_css()
     initialize_session_state()
 
-    settings = render_sidebar()
-
+    # Render the header first so the user always sees something immediately.
     render_hero()
+
+    # Initialise the pipeline here (main area) so the loading spinner and any
+    # startup error are visible even when the sidebar is collapsed.
+    status = st.empty()
+    with status.container():
+        st.info("Loading the assistant (models + knowledge base). First start can take a minute…")
+    pipeline = get_rag_pipeline()
+    status.empty()
+
+    settings = render_sidebar()
 
     if not st.session_state.db_loaded:
         st.warning(
-            "No knowledge base is loaded yet. Use **Ingest PDFs** in the sidebar to build the index, "
+            "No knowledge base is loaded yet. Use the **Rebuild index** option in the sidebar, "
             "then ask your questions."
         )
 
